@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2c3e50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GameChat">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>GameChat | پیام‌رسان گیمرها 🎮</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --app-bg: rgba(255,255,255,0.95);
+            --sidebar-bg: #2c3e50;
+            --sidebar-text: white;
+            --sidebar-border: #34495e;
+            --sidebar-hover: #34495e;
+            --search-bg: #34495e;
+            --chat-area-bg: #ecf0f1;
+            --chat-header-bg: white;
+            --message-sent-bg: #e74c3c;
+            --message-sent-text: white;
+            --message-received-bg: white;
+            --message-received-text: #2c3e50;
+            --input-area-bg: white;
+            --input-border: #ddd;
+            --modal-bg: white;
+            --modal-text: #2c3e50;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --border-color: #ddd;
+            --btn-hover: #ecf0f1;
+        }
+
+        body.dark {
+            --bg-gradient-start: #0f0c29;
+            --bg-gradient-end: #24243e;
+            --app-bg: #1a1a2e;
+            --sidebar-bg: #0f0f1f;
+            --sidebar-text: #e0e0e0;
+            --sidebar-border: #1a1a3a;
+            --sidebar-hover: #1a1a3a;
+            --search-bg: #1a1a3a;
+            --chat-area-bg: #16213e;
+            --chat-header-bg: #0f0f1f;
+            --message-sent-bg: #e74c3c;
+            --message-sent-text: white;
+            --message-received-bg: #0f3460;
+            --message-received-text: #e0e0e0;
+            --input-area-bg: #0f0f1f;
+            --input-border: #2c3e50;
+            --modal-bg: #0f0f1f;
+            --modal-text: #e0e0e0;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: #2c3e50;
+            --btn-hover: #1a1a3e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            height: 100vh;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* دکمه نصب (برای PWA) */
+        .install-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 2000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease;
+            direction: rtl;
+        }
+        .install-banner button {
+            background: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: #e74c3c;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            background: var(--app-bg);
+        }
+
+        /* Sidebar - ریسپانسیو برای موبایل */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--sidebar-border);
+            transition: transform 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                right: 0;
+                top: 0;
+                height: 100%;
+                z-index: 100;
+                transform: translateX(100%);
+                width: 280px;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .chat-area {
+                width: 100%;
+            }
+            .message {
+                max-width: 85%;
+            }
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--sidebar-border);
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+        .logo i { color: #e74c3c; margin-left: 8px; }
+
+        .header-buttons { display: flex; gap: 5px; }
+        .header-buttons button {
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .header-buttons button:hover { background: var(--sidebar-hover); }
+
+        .search-box {
+            padding: 12px;
+            position: relative;
+            border-bottom: 1px solid var(--sidebar-border);
+        }
+        .search-box input {
+            width: 100%;
+            padding: 8px 35px 8px 8px;
+            border: none;
+            border-radius: 8px;
+            background: var(--search-bg);
+            color: var(--sidebar-text);
+        }
+        .search-box i {
+            position: absolute;
+            right: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #95a5a6;
+        }
+
+        .chat-tabs { display: flex; border-bottom: 1px solid var(--sidebar-border); }
+        .tab-btn-chat {
+            flex: 1;
+            padding: 10px;
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .tab-btn-chat.active { background: #e74c3c; color: white; }
+
+        .chat-list { flex: 1; overflow-y: auto; }
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--sidebar-border);
+        }
+        .chat-item:hover { background: var(--sidebar-hover); }
+
+        .chat-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            margin-left: 10px;
+            position: relative;
+        }
+        .online-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid var(--sidebar-bg);
+        }
+        .online-dot.online { background: #2ecc71; }
+        .online-dot.offline { background: #95a5a6; }
+
+        .chat-info { flex: 1; }
+        .chat-name { font-weight: bold; font-size: 0.9rem; }
+        .chat-preview { font-size: 0.7rem; color: #bdc3c7; }
+
+        .sidebar-footer {
+            padding: 12px;
+            border-top: 1px solid var(--sidebar-border);
+        }
+        .current-user { display: flex; align-items: center; gap: 8px; }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .user-info { flex: 1; }
+        .user-name { font-weight: bold; font-size: 0.85rem; }
+        .user-phone { font-size: 0.65rem; color: #bdc3c7; }
+        .logout-btn {
+            background: none;
+            border: none;
+            color: var(--sidebar-text);
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--chat-area-bg);
+        }
+        .chat-header {
+            background: var(--chat-header-bg);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .chat-header-info { display: flex; align-items: center; gap: 10px; }
+        .chat-header-info .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .menu-toggle {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--text-primary);
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+        }
+        .call-buttons { display: flex; gap: 8px; }
+        .call-buttons button {
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            color: var(--text-primary);
+        }
+
+        .messages-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .message { max-width: 75%; display: flex; flex-direction: column; }
+        .message.sent { align-self: flex-end; }
+        .message.received { align-self: flex-start; }
+        .message-bubble { padding: 8px 12px; border-radius: 16px; font-size: 0.9rem; }
+        .message.sent .message-bubble {
+            background: var(--message-sent-bg);
+            color: var(--message-sent-text);
+        }
+        .message.received .message-bubble {
+            background: var(--message-received-bg);
+            color: var(--message-received-text);
+        }
+        .message-time { font-size: 0.6rem; margin-top: 3px; color: var(--text-secondary); }
+
+        .input-area {
+            padding: 10px 15px;
+            background: var(--input-area-bg);
+            display: flex;
+            gap: 8px;
+            border-top: 1px solid var(--border-color);
+        }
+        .message-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid var(--input-border);
+            border-radius: 25px;
+            background: var(--chat-area-bg);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        .send-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 0 18px;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+
+        .no-chat-selected {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 20px;
+        }
+        .no-chat-selected i { font-size: 3rem; margin-bottom: 15px; }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--modal-bg);
+            border-radius: 20px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header { padding: 15px; text-align: center; border-bottom: 1px solid var(--border-color); }
+        .modal-body { padding: 15px; }
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.85rem; }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--chat-area-bg);
+            color: var(--text-primary);
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .avatar-option {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        .avatar-option.selected { background: #e74c3c; }
+        .modal-footer {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+        .btn-secondary {
+            flex: 1;
+            padding: 10px;
+            background: #95a5a6;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .invite-link {
+            background: var(--chat-area-bg);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            word-break: break-all;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo"><i class="fas fa-gamepad"></i> GameChat</div>
+                <div class="header-buttons">
+                    <button id="addFriendBtn" title="افزودن دوست"><i class="fas fa-user-plus"></i></button>
+                    <button id="newGroupBtn" title="ساخت گروه"><i class="fas fa-users"></i></button>
+                    <button id="newChannelBtn" title="ساخت کانال"><i class="fas fa-bullhorn"></i></button>
+                    <button id="themeToggle"><i class="fas fa-moon"></i></button>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="جستجو...">
+                <i class="fas fa-search"></i>
+            </div>
+            <div class="chat-tabs">
+                <button class="tab-btn-chat active" data-tab="users">💬 پیام‌ها</button>
+                <button class="tab-btn-chat" data-tab="groups">👥 گروه‌ها</button>
+                <button class="tab-btn-chat" data-tab="channels">📢 کانال‌ها</button>
+            </div>
+            <div class="chat-list" id="chatList"></div>
+            <div class="sidebar-footer">
+                <div class="current-user">
+                    <div class="user-avatar" id="userAvatar"><i class="fas fa-user"></i></div>
+                    <div class="user-info">
+                        <div class="user-name" id="userName">کاربر مهمان</div>
+                        <div class="user-phone" id="userPhone"></div>
+                    </div>
+                    <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="chat-area">
+            <div class="chat-header" id="chatHeader" style="display: none;">
+                <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+                <div class="chat-header-info">
+                    <div class="avatar" id="chatAvatar"><i class="fas fa-user"></i></div>
+                    <div>
+                        <div class="chat-name" id="chatName"></div>
+                        <div class="status" id="chatStatus" style="font-size:0.7rem"></div>
+                    </div>
+                </div>
+                <div class="call-buttons">
+                    <button id="voiceCallBtn"><i class="fas fa-phone"></i></button>
+                    <button id="videoCallBtn"><i class="fas fa-video"></i></button>
+                    <button id="inviteBtn"><i class="fas fa-link"></i></button>
+                    <button id="clearChatBtn"><i class="fas fa-trash-alt"></i></button>
+                </div>
+            </div>
+            <div class="no-chat-selected" id="noChatSelected">
+                <i class="fas fa-gamepad"></i>
+                <h3>GameChat</h3>
+                <p>🎮 پیام‌رسان مخصوص گیمرها 🎮</p>
+                <p style="font-size:0.8rem; margin-top:8px;">یک مکالمه را انتخاب کنید</p>
+            </div>
+            <div class="messages-area" id="messagesArea" style="display: none;">
+                <div class="messages-container" id="messagesContainer"></div>
+            </div>
+            <div class="input-area" id="inputArea" style="display: none;">
+                <input type="text" class="message-input" id="messageInput" placeholder="پیام خود را بنویسید... 🎮">
+                <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </main>
+    </div>
+
+    <!-- مودال ورود -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header"><h2><i class="fas fa-gamepad"></i> GameChat</h2><p>🎮 به جمع گیمرها بپیوندید</p></div>
+            <div class="modal-body">
+                <div class="input-group"><label>شماره موبایل</label><input type="tel" id="loginPhone" placeholder="09123456789"></div>
+                <div class="input-group"><label>رمز عبور</label><input type="password" id="loginPassword" placeholder="****"></div>
+                <button class="btn-primary" id="loginBtn">ورود</button>
+                <hr style="margin:12px 0">
+                <div class="input-group"><label>نام کاربری</label><input type="text" id="registerName" placeholder="نام گیمری"></div>
+                <div class="input-group"><label>شماره موبایل</label><input type="tel" id="registerPhone" placeholder="09123456789"></div>
+                <div class="input-group"><label>رمز عبور</label><input type="password" id="registerPassword" placeholder="حداقل 4 کاراکتر"></div>
+                <div class="avatar-options">
+                    <label>🎮 انتخاب آواتار</label>
+                    <div class="avatar-grid">
+                        <div class="avatar-option" data-avatar="😀">😀</div><div class="avatar-option" data-avatar="😎">😎</div>
+                        <div class="avatar-option" data-avatar="🤓">🤓</div><div class="avatar-option" data-avatar="🥳">🥳</div>
+                        <div class="avatar-option" data-avatar="🦄">🦄</div><div class="avatar-option" data-avatar="🐱">🐱</div>
+                        <div class="avatar-option" data-avatar="🔥">🔥</div><div class="avatar-option" data-avatar="⭐">⭐</div>
+                        <div class="avatar-option" data-avatar="🎮">🎮</div><div class="avatar-option" data-avatar="👾">👾</div>
+                    </div>
+                </div>
+                <button class="btn-primary" id="registerBtn" style="margin-top:12px;">ثبت‌نام</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="inviteModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header"><h2>🔗 لینک دعوت</h2></div>
+            <div class="modal-body"><div class="invite-link" id="inviteLinkDisplay"></div></div>
+            <div class="modal-footer"><button class="btn-primary" id="copyInviteBtn">📋 کپی لینک</button><button class="btn-secondary" id="closeInviteModal">بستن</button></div>
+        </div>
+    </div>
+
+    <div class="modal" id="addFriendModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header"><h2>👥 افزودن دوست</h2></div>
+            <div class="modal-body"><div class="input-group"><label>شماره موبایل</label><input type="tel" id="friendPhone" placeholder="09123456789"></div></div>
+            <div class="modal-footer"><button class="btn-secondary" id="cancelAddFriend">انصراف</button><button class="btn-primary" id="confirmAddFriend">افزودن</button></div>
+        </div>
+    </div>
+
+    <div class="modal" id="groupModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header"><h2>👥 گروه جدید</h2></div>
+            <div class="modal-body">
+                <div class="input-group"><label>نام گروه</label><input type="text" id="groupName"></div>
+                <div class="input-group"><label>توضیحات</label><textarea id="groupDesc" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary" id="cancelGroup">انصراف</button><button class="btn-primary" id="createGroup">ساخت</button></div>
+        </div>
+    </div>
+
+    <div class="modal" id="channelModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header"><h2>📢 کانال جدید</h2></div>
+            <div class="modal-body">
+                <div class="input-group"><label>نام کانال</label><input type="text" id="channelName"></div>
+                <div class="input-group"><label>نوع</label><select id="channelType"><option value="public">عمومی</option><option value="private">خصوصی</option></select></div>
+                <div class="input-group"><label>توضیحات</label><textarea id="channelDesc" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary" id="cancelChannel">انصراف</button><button class="btn-primary" id="createChannel">ساخت</button></div>
+        </div>
+    </div>
+
+    <div id="installBanner" class="install-banner" style="display: none;">
+        <span>📱 نصب برنامه روی گوشی</span>
+        <button id="installBtn">نصب</button>
+    </div>
+
+    <script>
+        // دیتابیس
+        let users = JSON.parse(localStorage.getItem('gamechat_mobile_users')) || [];
+        let groups = JSON.parse(localStorage.getItem('gamechat_mobile_groups')) || [];
+        let channels = JSON.parse(localStorage.getItem('gamechat_mobile_channels')) || [];
+        let messages = JSON.parse(localStorage.getItem('gamechat_mobile_messages')) || {};
+        let currentUser = null, currentChat = null, currentTab = 'users';
+
+        if(users.length === 0) {
+            users = [
+                { id: 'user_1', name: 'GameMaster', phone: '09120000001', password: '1234', avatar: '👑', online: true },
+                { id: 'user_2', name: 'ProPlayer', phone: '09120000002', password: '1234', avatar: '🔥', online: true },
+            ];
+            groups = [{ id: 'group_1', name: 'گیمرهای حرفه‌ای', description: 'گروه مخصوص گیمرها', creator: 'user_1', members: ['user_1'], avatar: '👥' }];
+            channels = [{ id: 'channel_1', name: 'اخبار بازی‌ها', type: 'public', description: 'آخرین اخبار', creator: 'user_1', avatar: '📢' }];
+            saveAll();
+        }
+
+        function saveAll() {
+            localStorage.setItem('gamechat_mobile_users', JSON.stringify(users));
+            localStorage.setItem('gamechat_mobile_groups', JSON.stringify(groups));
+            localStorage.setItem('gamechat_mobile_channels', JSON.stringify(channels));
+            localStorage.setItem('gamechat_mobile_messages', JSON.stringify(messages));
+        }
+
+        function showToast(msg) {
+            let t = document.createElement('div');
+            t.style.cssText = 'position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:#e74c3c; color:white; padding:10px 20px; border-radius:50px; z-index:2000; font-size:13px;';
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+
+        function formatTime() { return new Date().toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'}); }
+        function getMsgKey(id) { return `msg_${id}`; }
+
+        function sendMessage() {
+            let input = document.getElementById('messageInput');
+            let text = input.value.trim();
+            if(!text || !currentChat) return;
+            let key = getMsgKey(currentChat.id);
+            if(!messages[key]) messages[key] = [];
+            messages[key].push({ id: Date.now(), text, senderId: currentUser.id, senderName: currentUser.name, time: formatTime() });
+            saveAll();
+            input.value = '';
+            renderMessages();
+            renderChatList();
+        }
+
+        function renderChatList() {
+            let container = document.getElementById('chatList');
+            let items = [];
+            if(currentTab === 'users') items = users.filter(u => u.id !== currentUser?.id).map(u => ({ id: u.id, name: u.name, avatar: u.avatar, preview: 'کلیک کنید', type: 'user', online: u.online }));
+            else if(currentTab === 'groups') items = groups.map(g => ({ id: g.id, name: g.name, avatar: g.avatar, preview: g.description, type: 'group', online: true }));
+            else items = channels.map(c => ({ id: c.id, name: c.name, avatar: c.avatar, preview: c.description, type: 'channel', online: true }));
+            
+            container.innerHTML = items.map(item => `<div class="chat-item" data-type="${item.type}" data-id="${item.id}" data-name="${item.name}" data-avatar="${item.avatar}">
+                <div class="chat-avatar">${item.avatar}<span class="online-dot ${item.online ? 'online' : 'offline'}"></span></div>
+                <div class="chat-info"><div class="chat-name">${item.name}</div><div class="chat-preview">${item.preview}</div></div>
+            </div>`).join('');
+            
+            document.querySelectorAll('.chat-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    currentChat = { type: el.dataset.type, id: el.dataset.id, name: el.dataset.name, avatar: el.dataset.avatar };
+                    openChat();
+                    if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+                });
+            });
+        }
+
+        function openChat() {
+            document.getElementById('noChatSelected').style.display = 'none';
+            document.getElementById('messagesArea').style.display = 'flex';
+            document.getElementById('inputArea').style.display = 'flex';
+            document.getElementById('chatHeader').style.display = 'flex';
+            document.getElementById('chatName').innerText = currentChat.name;
+            document.getElementById('chatAvatar').innerHTML = currentChat.avatar;
+            renderMessages();
+        }
+
+        function renderMessages() {
+            let container = document.getElementById('messagesContainer');
+            let msgs = messages[getMsgKey(currentChat.id)] || [];
+            container.innerHTML = msgs.map(msg => `<div class="message ${msg.senderId === currentUser?.id ? 'sent' : 'received'}">
+                <div class="message-bubble">${msg.text}</div><div class="message-time">${msg.time}</div>
+            </div>`).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearCurrentChat() {
+            if(currentChat && confirm('پاک شود؟')) { messages[getMsgKey(currentChat.id)] = []; saveAll(); renderMessages(); showToast('چت پاک شد'); }
+        }
+
+        function showInviteLink() {
+            if(!currentChat) return;
+            document.getElementById('inviteLinkDisplay').innerText = `gamechat://join/${currentChat.type}/${currentChat.id}`;
+            document.getElementById('inviteModal').style.display = 'flex';
+        }
+
+        function login() {
+            let phone = document.getElementById('loginPhone').value, pass = document.getElementById('loginPassword').value;
+            let user = users.find(u => u.phone === phone && u.password === pass);
+            if(user) {
+                currentUser = user;
+                document.getElementById('userName').innerText = user.name;
+                document.getElementById('userPhone').innerText = user.phone;
+                document.getElementById('userAvatar').innerHTML = user.avatar;
+                document.getElementById('loginModal').style.display = 'none';
+                renderChatList();
+                showToast(`خوش آمدی ${user.name}`);
+            } else alert('اطلاعات نادرست');
+        }
+
+        function register() {
+            let name = document.getElementById('registerName').value, phone = document.getElementById('registerPhone').value, pass = document.getElementById('registerPassword').value;
+            let selectedAvatar = document.querySelector('#registerTab .avatar-option.selected')?.dataset.avatar || '🎮';
+            if(!name || !phone || !pass) return alert('همه فیلدها را پر کنید');
+            if(phone.length !== 11) return alert('شماره موبایل 11 رقم باشد');
+            if(users.find(u => u.phone === phone)) return alert('این شماره قبلاً ثبت شده');
+            let newUser = { id: `user_${Date.now()}`, name, phone, password: pass, avatar: selectedAvatar, online: true };
+            users.push(newUser);
+            saveAll();
+            showToast('ثبت‌نام موفق');
+            login();
+        }
+
+        function addFriend() {
+            let phone = document.getElementById('friendPhone').value;
+            let friend = users.find(u => u.phone === phone && u.id !== currentUser?.id);
+            if(friend) { showToast(`${friend.name} اضافه شد`); document.getElementById('addFriendModal').style.display = 'none'; document.getElementById('friendPhone').value = ''; }
+            else alert('کاربری با این شماره یافت نشد');
+        }
+
+        function createGroup() {
+            let name = document.getElementById('groupName').value;
+            if(!name) return alert('نام گروه را وارد کنید');
+            groups.push({ id: `group_${Date.now()}`, name, description: document.getElementById('groupDesc').value || 'گروه جدید', creator: currentUser.id, members: [currentUser.id], avatar: '👥' });
+            saveAll();
+            document.getElementById('groupModal').style.display = 'none';
+            document.getElementById('groupName').value = '';
+            document.getElementById('groupDesc').value = '';
+            renderChatList();
+            showToast(`گروه ${name} ساخته شد`);
+        }
+
+        function createChannel() {
+            let name = document.getElementById('channelName').value;
+            if(!name) return alert('نام کانال را وارد کنید');
+            channels.push({ id: `channel_${Date.now()}`, name, type: document.getElementById('channelType').value, description: document.getElementById('channelDesc').value || 'کانال جدید', creator: currentUser.id, avatar: '📢' });
+            saveAll();
+            document.getElementById('channelModal').style.display = 'none';
+            document.getElementById('channelName').value = '';
+            document.getElementById('channelDesc').value = '';
+            renderChatList();
+            showToast(`کانال ${name} ساخته شد`);
+        }
+
+        function initTheme() {
+            if(localStorage.getItem('gamechat_theme') === 'dark') { document.body.classList.add('dark'); document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>'; }
+        }
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            let isDark = document.body.classList.contains('dark');
+            localStorage.setItem('gamechat_theme', isDark ? 'dark' : 'light');
+            document.getElementById('themeToggle').innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        }
+
+        // PWA نصب
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').style.display = 'flex';
+        });
+        document.getElementById('installBtn')?.addEventListener('click', () => {
+            if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { document.getElementById('installBanner').style.display = 'none'; }); }
+        });
+
+        // Event Listeners
+        document.getElementById('loginBtn').addEventListener('click', login);
+        document.getElementById('registerBtn').addEventListener('click', register);
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+        document.getElementById('messageInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') sendMessage(); });
+        document.getElementById('clearChatBtn').addEventListener('click', clearCurrentChat);
+        document.getElementById('inviteBtn').addEventListener('click', showInviteLink);
+        document.getElementById('copyInviteBtn').addEventListener('click', () => { navigator.clipboard.writeText(document.getElementById('inviteLinkDisplay').innerText); showToast('کپی شد!'); });
+        document.getElementById('closeInviteModal').addEventListener('click', () => document.getElementById('inviteModal').style.display = 'none');
+        document.getElementById('logoutBtn').addEventListener('click', () => location.reload());
+        document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+        document.getElementById('addFriendBtn').addEventListener('click', () => document.getElementById('addFriendModal').style.display = 'flex');
+        document.getElementById('cancelAddFriend').addEventListener('click', () => document.getElementById('addFriendModal').style.display = 'none');
+        document.getElementById('confirmAddFriend').addEventListener('click', addFriend);
+        document.getElementById('newGroupBtn').addEventListener('click', () => document.getElementById('groupModal').style.display = 'flex');
+        document.getElementById('newChannelBtn').addEventListener('click', () => document.getElementById('channelModal').style.display = 'flex');
+        document.getElementById('cancelGroup').addEventListener('click', () => document.getElementById('groupModal').style.display = 'none');
+        document.getElementById('cancelChannel').addEventListener('click', () => document.getElementById('channelModal').style.display = 'none');
+        document.getElementById('createGroup').addEventListener('click', createGroup);
+        document.getElementById('createChannel').addEventListener('click', createChannel);
+        document.getElementById('menuToggle').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+        
+        document.querySelectorAll('.tab-btn-chat').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn-chat').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTab = btn.dataset.tab;
+                renderChatList();
+            });
+        });
+        
+        document.querySelectorAll('.avatar-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+            });
+        });
+        document.querySelector('.avatar-option:first-child')?.classList.add('selected');
+        
+        document.getElementById('voiceCallBtn')?.addEventListener('click', () => showToast('🎙️ در حال توسعه...'));
+        document.getElementById('videoCallBtn')?.addEventListener('click', () => showToast('📹 در حال توسعه...'));
+        
+        initTheme();
+    </script>
+</body>
+</html>
